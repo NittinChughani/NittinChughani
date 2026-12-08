@@ -1,4 +1,4 @@
-name: Refresh Profile Stats
+name: Refresh profile stats
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Generate compact GitHub stats and language logos
+      - name: Generate profile stats
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROFILE_USER: NittinChughani
