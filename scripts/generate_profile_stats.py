@@ -58,10 +58,15 @@ def search_count(kind):
 def commit_count():
     return checked_count(request("/search/commits", {"q": "author:" + USER + " is:public", "per_page": 1}))
 
-def versioned_readme(markdown, svg):
+def versioned_asset(svg):
     digest = hashlib.sha256(svg.encode("utf-8")).hexdigest()[:16]
-    pattern = r'(src="https://raw\.githubusercontent\.com/NittinChughani/NittinChughani/main/assets/github-stats\.svg)(?:\?v=[a-f0-9]+)?(")'
-    updated, count = re.subn(pattern, lambda match: match[1] + "?v=" + digest + match[2], markdown)
+    return Path("assets/stats/github-stats-" + digest + ".svg")
+
+def versioned_readme(markdown, svg):
+    # Change the actual image path, not just its query string. Each generated
+    # file is immutable, so older GitHub/CDN caches cannot return a prior version.
+    pattern = r'src="(?:https://raw\.githubusercontent\.com/NittinChughani/NittinChughani/main/|\./)?assets/(?:github-stats\.svg(?:\?v=[a-f0-9]+)?|stats/github-stats-[a-f0-9]{16}\.svg)"'
+    updated, count = re.subn(pattern, lambda match: 'src="./' + versioned_asset(svg).as_posix() + '"', markdown)
     if count != 1:
         raise RuntimeError("Expected one stats image in README")
     return updated
@@ -154,6 +159,11 @@ def main():
     svg = make_dashboard_svg(stats, languages)
     readme = versioned_readme(README.read_text(encoding="utf-8"), svg)
     OUT.parent.mkdir(parents=True, exist_ok=True)
+    snapshot = versioned_asset(svg)
+    snapshot.parent.mkdir(parents=True, exist_ok=True)
+    if snapshot.exists() and snapshot.read_text(encoding="utf-8") != svg:
+        raise RuntimeError("Stats snapshot content does not match its version")
+    snapshot.write_text(svg, encoding="utf-8")
     OUT.write_text(svg, encoding="utf-8")
     README.write_text(readme, encoding="utf-8")
     print("Updated compact stats and language-logo dashboard:", OUT)
