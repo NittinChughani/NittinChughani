@@ -20,7 +20,10 @@ class ProfileStatsTests(unittest.TestCase):
         self.assertEqual(first, stats.versioned_readme(first, "<svg>A</svg>"))
         second = stats.versioned_readme(first, "<svg>B</svg>")
         self.assertNotEqual(first, second)
-        self.assertEqual(second.count("?v="), 1)
+        self.assertEqual(second.count("assets/stats/github-stats-"), 1)
+        self.assertIn(stats.versioned_asset("<svg>B</svg>").as_posix(), second)
+        self.assertNotIn("?v=", second)
+        self.assertEqual(first, stats.versioned_readme(source.replace(".svg\"", ".svg?v=123abc\""), "<svg>A</svg>"))
         with self.assertRaises(RuntimeError):
             stats.versioned_readme("Missing image", "<svg/>")
 
