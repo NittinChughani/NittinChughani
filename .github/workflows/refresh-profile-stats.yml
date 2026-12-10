@@ -3,40 +3,65 @@ name: Refresh profile stats
 on:
   workflow_dispatch:
   schedule:
-    - cron: "21 4 * * *"
+    - cron: "7,22,37,52 * * * *"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "README.md"
+      - ".github/workflows/refresh-profile-stats.yml"
   push:
     branches: [main]
     paths:
-      - "scripts/generate_profile_stats.py"
-      - "scripts/language_logos.json"
+      - "scripts/**"
       - ".github/workflows/refresh-profile-stats.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: profile-data-refresh
+  group: profile-data-refresh-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-
-      - name: Generate profile stats
+        with:
+          persist-credentials: false
+      - name: Test statistics generator
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Verify current public statistics
+        if: github.event_name == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROFILE_USER: NittinChughani
         run: python3 scripts/generate_profile_stats.py
 
-
-      - name: Commit any changed profile content
+  refresh:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Generate profile stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROFILE_USER: NittinChughani
+        run: python3 scripts/generate_profile_stats.py
+      - name: Publish changed statistics
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/github-stats.svg
+          git add assets/github-stats.svg README.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh compact GitHub statistics dashboard"
+            git commit -m "Refresh profile statistics"
             git push
           fi
