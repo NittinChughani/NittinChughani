@@ -16,7 +16,6 @@ I work mainly with **C/C++, Python, and JavaScript**, and care about thoughtful 
   <img src="https://raw.githubusercontent.com/NittinChughani/NittinChughani/main/assets/github-stats.svg?v=5f4afb24aefc9453" alt="Automatically refreshed public GitHub activity statistics and original programming language logos" width="100%" />
 </div>
 
-<p align="center"><sub>Public GitHub activity · Refresh scheduled every 15 minutes</sub></p>
 
 ---
 
