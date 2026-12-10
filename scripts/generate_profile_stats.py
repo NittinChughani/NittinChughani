@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build a self-hosted profile dashboard from public GitHub API data."""
+import hashlib
 import json
+import re
 import os
 from collections import Counter
 from pathlib import Path
@@ -12,6 +14,7 @@ USER = os.environ.get("PROFILE_USER", "NittinChughani")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 API = "https://api.github.com"
 OUT = Path("assets/github-stats.svg")
+README = Path("README.md")
 LOGOS = json.loads(Path("scripts/language_logos.json").read_text(encoding="utf-8"))["logos"]
 
 def embedded_logo(name, x, y):
@@ -43,12 +46,25 @@ def get_public_repos():
             return [r for r in results if not r.get("private") and not r.get("fork")]
         page += 1
 
+def checked_count(data):
+    total = data.get("total_count")
+    if data.get("incomplete_results") is not False or type(total) is not int or total < 0:
+        raise RuntimeError("Incomplete GitHub search; retaining last valid dashboard")
+    return total
+
 def search_count(kind):
-    data = request("/search/issues", {"q": "author:" + USER + " type:" + kind, "per_page": 1})
-    return int(data["total_count"])
+    return checked_count(request("/search/issues", {"q": "author:" + USER + " type:" + kind + " is:public", "per_page": 1}))
 
 def commit_count():
-    return int(request("/search/commits", {"q": "author:" + USER, "per_page": 1})["total_count"])
+    return checked_count(request("/search/commits", {"q": "author:" + USER + " is:public", "per_page": 1}))
+
+def versioned_readme(markdown, svg):
+    digest = hashlib.sha256(svg.encode("utf-8")).hexdigest()[:16]
+    pattern = r'(src="https://raw\.githubusercontent\.com/NittinChughani/NittinChughani/main/assets/github-stats\.svg)(?:\?v=[a-f0-9]+)?(")'
+    updated, count = re.subn(pattern, lambda match: match[1] + "?v=" + digest + match[2], markdown)
+    if count != 1:
+        raise RuntimeError("Expected one stats image in README")
+    return updated
 
 COLORS = {
     "JavaScript": ("#F7DF1E", "#272313", "JS"), "TypeScript": ("#64A7FC", "#112640", "TS"),
@@ -119,7 +135,6 @@ def language_tile(name, x, y, tile_w):
 
 
 def main():
-    person = request("/users/" + quote(USER))
     repos = get_public_repos()
     sizes = Counter()
     stars = 0
@@ -132,12 +147,15 @@ def main():
     stats = [
         ("PUBLIC REPOS", len(repos)),
         ("STARS EARNED", stars),
-        ("TOTAL COMMITS", commit_count()),
-        ("PULL REQUESTS", search_count("pr"))
+        ("PUBLIC COMMITS", commit_count()),
+        ("PUBLIC PULL REQUESTS", search_count("pr"))
     ]
     languages = sorted(sizes.items(), key=lambda row: row[1], reverse=True)[:9]
+    svg = make_dashboard_svg(stats, languages)
+    readme = versioned_readme(README.read_text(encoding="utf-8"), svg)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(make_dashboard_svg(stats, languages), encoding="utf-8")
+    OUT.write_text(svg, encoding="utf-8")
+    README.write_text(readme, encoding="utf-8")
     print("Updated compact stats and language-logo dashboard:", OUT)
 
 if __name__ == "__main__":
