@@ -13,7 +13,7 @@ I work mainly with **C/C++, Python, and JavaScript**, and care about thoughtful 
 ### 📊 GitHub Stats & Languages Used
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/NittinChughani/NittinChughani/main/assets/github-stats.svg?v=133b376e63a90afd" alt="Automatically refreshed public GitHub activity statistics and original programming language logos" width="100%" />
+  <img src="https://raw.githubusercontent.com/NittinChughani/NittinChughani/main/assets/github-stats.svg?v=74920bc2fdf6f19e" alt="Automatically refreshed public GitHub activity statistics and original programming language logos" width="100%" />
 </div>
 
 
