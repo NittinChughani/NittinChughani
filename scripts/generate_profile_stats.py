@@ -73,6 +73,8 @@ COLORS = {
     "HTML": ("#F79363", "#39201A", "H5"), "CSS": ("#76BFFF", "#162D47", "CSS"),
     "Java": ("#FF9B71", "#34201E", "JV"), "Shell": ("#9FE7B5", "#19362C", "SH"),
     "Ruby": ("#FF7C8C", "#3A1A2A", "RB"), "PHP": ("#ADACFF", "#27274D", "PHP"),
+    "Dart": ("#69D5F7", "#123548", "DART"), "Rust": ("#E6EDF3", "#303039", "RS"),
+    "Kotlin": ("#C4A1FF", "#302344", "KT"),
     "SQL": ("#8ED4D3", "#173538", "SQL")
 }
 

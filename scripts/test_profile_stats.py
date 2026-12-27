@@ -24,6 +24,13 @@ class ProfileStatsTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             stats.versioned_readme("Missing image", "<svg/>")
 
+    def test_required_language_logos(self):
+        for name in ["Dart", "Rust", "Kotlin"]:
+            self.assertIsNotNone(stats.embedded_logo(name, 0, 0))
+            svg = stats.make_dashboard_svg([], [(name, 1)])
+            ElementTree.fromstring(svg)
+            self.assertIn(name + " logo", svg)
+
     def test_dashboard(self):
         svg = stats.make_dashboard_svg([("PUBLIC REPOS", 10), ("STARS EARNED", 5), ("PUBLIC COMMITS", 800), ("PUBLIC PULL REQUESTS", 118)], [("JavaScript", 100), ("Python", 50)])
         ElementTree.fromstring(svg)
